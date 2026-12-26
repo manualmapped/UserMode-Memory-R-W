@@ -764,6 +764,7 @@ namespace mem
         {
             std::unique_lock<std::shared_mutex> lock(init_mutex);
             shutdown_impl();
+            active = false;
             INT32 found = find_process(target_name);
             if (found == 0) return false;
             pid = found;

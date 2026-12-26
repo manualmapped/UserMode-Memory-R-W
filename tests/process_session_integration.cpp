@@ -259,6 +259,17 @@ int main(int argc, char** argv)
     if (after_exit.complete() || after_exit.transferred > after_exit.requested)
         return fail(24, "transfer against an exited child reported success");
 
+    // A failed ScopedSession::bind must not leave the guard owning later global state.
+    {
+        mem::ScopedSession scoped(static_cast<INT32>(GetCurrentProcessId()));
+        if (!scoped || scoped.bind(TEXT("umrw-no-such-process.exe")))
+            return fail(36, "legacy scoped session setup failed");
+        mem::pid = static_cast<INT32>(GetCurrentProcessId());
+        if (!mem::initialize()) return fail(37, "legacy initialize failed");
+    }
+    if (!mem::is_ready()) return fail(38, "inactive scoped session shut down another target");
+    mem::shutdown();
+
     assigned.close();
     independent.close();
     child_writer.close();
